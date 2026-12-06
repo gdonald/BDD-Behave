@@ -16,10 +16,10 @@ def buildPod = '''
         resources:
           requests:
             cpu: "2"
-            memory: 4Gi
+            memory: 8Gi
           limits:
             cpu: "4"
-            memory: 4Gi
+            memory: 8Gi
 '''
 
 pipeline {

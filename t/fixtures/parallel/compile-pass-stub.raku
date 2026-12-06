@@ -1,4 +1,7 @@
 use v6.d;
+use NativeCall;
+
+sub send-signal(int32, int32 --> int32) is native is symbol('kill') {*}
 
 # Stands in for a `behave --compile-only` subprocess so the precompile pass's
 # crash-and-rebuild path is drivable without a real corrupt precomp cache.
@@ -19,7 +22,7 @@ with @*ARGS.first(*.starts-with('--compile-modules=')) -> $arg {
     $*ERR.flush;
   }
 
-  run 'kill', '-SEGV', $*PID.Str if %*ENV<BEHAVE_STUB_CRASH_MODULES>;
+  send-signal($*PID, +SIGSEGV) if %*ENV<BEHAVE_STUB_CRASH_MODULES>;
   sleep 30 if %*ENV<BEHAVE_STUB_HANG_MODULES> || %*ENV<BEHAVE_STUB_CRASH_MODULES>;
   exit 0;
 }
@@ -53,7 +56,7 @@ if %*ENV<BEHAVE_STUB_HANG_UNION> && @*ARGS.grep(*.ends-with('-spec.raku')).elems
 
 if $invocation == 0 {
   if %*ENV<BEHAVE_STUB_CRASH_FIRST> {
-    run 'kill', '-SEGV', $*PID.Str;
+    send-signal($*PID, +SIGSEGV);
     sleep 30;
   }
 

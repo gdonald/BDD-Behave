@@ -77,7 +77,7 @@ describe 'the precompile pass', {
   }
 
   context 'when the pass exceeds the discovery timeout', {
-    let(:hung-run, { make-stub-run(:hang, :timeout(1)) });
+    let(:hung-run, { make-stub-run(:hang, :timeout(STUB-HANG-TIMEOUT)) });
 
     it 'kills the pass and recovers the same way a signal death does', {
       LEAVE hung-run.cleanup;
@@ -87,7 +87,7 @@ describe 'the precompile pass', {
     it 'names the spec file the pass was loading and the one before it', {
       LEAVE hung-run.cleanup;
       expect(hung-run.progress.lines).to.include(
-        "The precompile pass timed out after 1s while loading {hung-run.spec-files[1]} (loaded after {hung-run.spec-files[0]})"
+        "The precompile pass timed out after {STUB-HANG-TIMEOUT}s while loading {hung-run.spec-files[1]} (loaded after {hung-run.spec-files[0]})"
       );
     }
 
@@ -98,7 +98,7 @@ describe 'the precompile pass', {
   }
 
   context 'when the rebuild pass also exceeds the discovery timeout', {
-    let(:stuck-run, { make-stub-run(:hang-every-union, :timeout(1)) });
+    let(:stuck-run, { make-stub-run(:hang-every-union, :timeout(STUB-HANG-TIMEOUT)) });
 
     it 'reports a load error for the spec file the rebuild pass was loading', {
       LEAVE stuck-run.cleanup;
@@ -108,13 +108,13 @@ describe 'the precompile pass', {
     it 'says how long the rebuild pass waited and what it loaded before', {
       LEAVE stuck-run.cleanup;
       expect(stuck-run.stall<message>).to.eq(
-        "precompile pass timed out after 1s while loading {stuck-run.spec-files[1]} (loaded after {stuck-run.spec-files[0]})"
+        "precompile pass timed out after {STUB-HANG-TIMEOUT}s while loading {stuck-run.spec-files[1]} (loaded after {stuck-run.spec-files[0]})"
       );
     }
   }
 
   context "when a parallel run's rebuild pass also exceeds the discovery timeout", {
-    let(:parallel-run, { make-stub-run(:hang-every-union, :parallel-runner(&run-parallel-over), :timeout(1)) });
+    let(:parallel-run, { make-stub-run(:hang-every-union, :parallel-runner(&run-parallel-over), :timeout(STUB-HANG-TIMEOUT)) });
 
     it 'stops before discovery with one load error for the spec file it was loading', {
       LEAVE parallel-run.cleanup;
@@ -237,12 +237,12 @@ describe 'the precompile pass', {
   }
 
   context 'when the module pass exceeds the discovery timeout', {
-    let(:hung-module-run, { make-stub-run(:modules<Acme::Alpha Acme::Beta>, :hang-modules, :timeout(1)) });
+    let(:hung-module-run, { make-stub-run(:modules<Acme::Alpha Acme::Beta>, :hang-modules, :timeout(STUB-HANG-TIMEOUT)) });
 
     it 'names the module it was loading and the one before it', {
       LEAVE hung-module-run.cleanup;
       expect(hung-module-run.progress.lines).to.include(
-        'The module precompile pass timed out after 1s while loading Acme::Beta (loaded after Acme::Alpha)'
+        "The module precompile pass timed out after {STUB-HANG-TIMEOUT}s while loading Acme::Beta (loaded after Acme::Alpha)"
       );
     }
 

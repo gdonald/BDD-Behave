@@ -2,6 +2,8 @@ unit module Behave::Test::CompilePassStub;
 
 use BDD::Behave::Parallel;
 
+constant STUB-HANG-TIMEOUT is export = 5;
+
 # Drives precompile-specs-serially against a stub subprocess instead of a real
 # `behave --compile-only`, so the crash-and-rebuild path can be exercised
 # without a genuinely corrupt precomp cache.
