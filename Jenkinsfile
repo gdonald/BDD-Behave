@@ -30,6 +30,11 @@ pipeline {
     }
   }
 
+  // $*KERNEL.cpu-cores reports the node's cores, not the pod's CPU limit.
+  environment {
+    TEST_JOBS = '4'
+  }
+
   options {
     disableConcurrentBuilds(abortPrevious: true)
     timeout(time: 60, unit: 'MINUTES')
