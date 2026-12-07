@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.9.6 - 2026-10-28
+## v0.9.6 - 2026-12-07
 
 ### Added
 
@@ -12,6 +12,35 @@
   `--bisect` use it, so rerunning a failure from a loop runs only that example
 - The `--list-examples-format=json` tree gives each group and example `occurrence`
   and `shares-line`
+- A `lib` setting in `.behave` for include paths, as
+  `configure-behave -> $c { $c.lib('lib', 'specs/lib') }`. With no setting,
+  `lib` is used
+- `--compile-modules=FILE` loads each module listed under `provides` in the
+  META6.json FILE, writing its precompilation, and exits
+- Under `--parallel`, the modules listed under `provides` in `META6.json` are
+  precompiled before the spec files, reported as one timed line
+- The precompile and discovery passes print each spec file numbered and timed
+  as it loads. A pass that times out names the file it was loading and the one
+  loaded before it
+- A spec file that fails to load from an inconsistent precompilation cache
+  (`New type Stash for ... is not a mixin type`) has the cache rebuilt, and
+  every spec file is discovered again
+
+### Changed
+
+- `bin/behave` no longer adds `lib` to the include path itself. The paths come
+  from the `lib` setting. Workers, the coverage child process, and watch runs
+  get the parent's include paths in the same order
+- A `before-all`, `before-each`, or `after-each` hook that throws fails the
+  example instead of printing a warning. A failing `before-each` skips the
+  example body, and a failing `before-all` fails every example in its group.
+  Hook failures are reported without a source location line
+- One-liner examples are named by their matcher in formatter output and in the
+  failure list. The `example-auto-description` method on the
+  `BDD::Behave::Formatter` role is removed
+- Coverage leaves `elsif` lines, pair lines in a hash or argument list,
+  `CATCH` and `CONTROL` openers, and branches on continuation lines out of the
+  executable lines, since MoarVM reports no hits for them
 
 ### Fixed
 
@@ -29,6 +58,11 @@
   (`Incompatible MROs in P6opaque rebless`). Under that frontend, groups and
   examples whose block spans several lines also reported the line after the one
   they were declared on
+- Configured hooks did not run under `--parallel`, since workers did not load
+  the parent's config files
+- The report for a failing expectation on a finite list did not show the
+  list's values
+- `BEHAVE_DISABLE_CONFIG` was passed on to processes that specs start
 
 ## v0.9.5 — 2026-08-28
 
