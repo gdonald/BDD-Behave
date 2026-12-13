@@ -3,6 +3,7 @@ use BDD::Behave::Failures;
 
 my class Ledger {
   method deposit($amount) { $amount }
+  method balance          { 0 }
 }
 
 # Every message below is built only when the expectation misses, so each one is
@@ -64,6 +65,20 @@ describe 'the message a missed have-received records', {
         $ledger.deposit(1);
         expect($ledger).to.have-received('deposit').twice;
       })).to.include('got 1 call');
+    }
+  }
+
+  context 'given a real object with only another method stubbed', {
+    let(:message, {
+      message-of({
+        my $ledger = Ledger.new;
+        allow($ledger).to.receive('balance').and-return(0);
+        expect($ledger).to.have-received('deposit');
+      });
+    });
+
+    it 'names the class without the stub in the call that installs a stub', {
+      expect(message()).to.include("Ledger).to.receive('deposit')");
     }
   }
 

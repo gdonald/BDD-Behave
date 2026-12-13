@@ -3,6 +3,19 @@ unit module BDD::Behave::Mock::Stub;
 use BDD::Behave::Mock::ArgMatcher;
 use BDD::Behave::Mock::Double;
 
+my %stub-mixin-types;
+my $stub-mixin-lock = Lock.new;
+
+sub is-stub-mixin(Mu \type --> Bool) {
+  $stub-mixin-lock.protect({ %stub-mixin-types{type.WHICH}:exists });
+}
+
+sub unstubbed-type(Mu \type) is export {
+  my $type := type;
+  $type := $type.^parents(:local)[0] while is-stub-mixin($type);
+  $type;
+}
+
 class StubRegistry is export {
   my @active;
 
@@ -145,25 +158,48 @@ class Stub is export {
           ~ "no such method";
     }
 
-    $!routine := &meth;
-
     my $stub = self;
-    $!handle = &meth.wrap(method (|c) {
-      if $stub.target-defined && self !=== $stub.target {
-        return callsame;
-      }
+
+    my $interceptor = method (|c) {
+      return callsame unless $stub.installed;
 
       $stub.record-call(|c);
+      return callsame if $stub.mode eq 'call-original';
 
-      given $stub.mode {
-        when 'raise'         { die $stub.exception }
-        when 'callable'      { return $stub.callable-stub.(|c) }
-        when 'call-original' { return callsame }
-        default              { return $stub.return-value }
-      }
-    });
+      $stub.respond(|c);
+    };
+
+    if $!target-defined {
+      self.mix-into-target($interceptor);
+    } else {
+      $!routine := &meth;
+      $!handle = &meth.wrap($interceptor);
+    }
+
     $!installed = True;
     self;
+  }
+
+  method installed(--> Bool) { $!installed }
+
+  method mix-into-target(Method $interceptor) {
+    my $role := Metamodel::ParametricRoleHOW.new_type(:name("Stub[{$!method-name}]"));
+    $role.^add_method($!method-name, $interceptor);
+    $role.^set_body_block(-> | { Nil });
+    $role.^compose;
+
+    $!target does $role;
+
+    my $mixin-type := $!target.WHAT;
+    $stub-mixin-lock.protect({ %stub-mixin-types{$mixin-type.WHICH} = True });
+  }
+
+  method respond(|c) is raw {
+    given $!mode {
+      when 'raise'    { die $!exception }
+      when 'callable' { $!callable-stub.(|c) }
+      default         { $!return-value }
+    }
   }
 
   method refresh-double-stub {

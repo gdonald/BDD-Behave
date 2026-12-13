@@ -4,10 +4,11 @@ use Test;
 use BDD::Behave;
 use BDD::Behave::Failures;
 
-plan 24;
+plan 25;
 
 my class Ledger {
   method deposit($amount) { $amount }
+  method balance          { 0 }
 }
 
 # Every message below is built only when the expectation misses, so each one is
@@ -69,6 +70,12 @@ sub uncalled-double-message(&apply --> Str) {
   ok $message.contains('no stub installed'), 'a missing stub is reported';
   ok $message.contains(".to.receive('deposit')"), 'the call that installs a stub is shown';
 }
+
+ok message-of({
+  my $ledger = Ledger.new;
+  allow($ledger).to.receive('balance').and-return(0);
+  expect($ledger).to.have-received('deposit');
+}).contains("Ledger).to.receive('deposit')"), 'the call that installs a stub names the class without the stub';
 
 ok message-of({
   my $log = double('Logger');

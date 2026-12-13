@@ -1,8 +1,14 @@
 use BDD::Behave;
+use BDD::Behave::Mock::Stub;
 
 my class AllowGreeter {
   method hello($name) { "hello, $name" }
   method bye          { 'bye'         }
+}
+
+my class AllowCounter {
+  method tick { 1 }
+  method run  { self.tick }
 }
 
 my class AllowRepo {
@@ -149,5 +155,39 @@ describe 'before-all-installed stubs persist across examples', {
 
   it 'second example also sees the before-all stub', {
     expect(AllowRepo.find(2)).to.be('group-stub');
+  }
+}
+
+describe 'allow(instance) on a method already called from another method', {
+  let(:counter, { AllowCounter.new });
+
+  before-each {
+    AllowCounter.new.run;
+    allow(counter).to.receive('tick').and-return(2);
+  }
+
+  it 'returns the stubbed value to the other method', {
+    expect(counter.run).to.be(2);
+  }
+
+  it 'leaves a sibling instance calling the original method', {
+    expect(AllowCounter.new.run).to.be(1);
+  }
+
+  it 'leaves the stubbed instance matching its class', {
+    expect(counter() ~~ AllowCounter).to.be-truthy;
+  }
+}
+
+describe 'allow(instance) after its stub was removed', {
+  let(:counter, { AllowCounter.new });
+
+  before-each {
+    allow(counter).to.receive('tick').and-return(2);
+    StubRegistry.remove(StubRegistry.find-existing(counter, 'tick'));
+  }
+
+  it 'calls the original method again', {
+    expect(counter.run).to.be(1);
   }
 }

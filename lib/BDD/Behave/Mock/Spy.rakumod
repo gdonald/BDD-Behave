@@ -36,7 +36,7 @@ our sub spy(|args) is export {
   if @pos.elems == 1 && %named.elems == 0 {
     my \arg = @pos[0];
     if arg.defined && arg.DEFINITE && arg !~~ Str {
-      my $cls = arg.WHAT;
+      my $cls = unstubbed-type(arg.WHAT);
       for spy-method-candidates($cls) -> $name {
         my $stub = Stub.new(:target(arg), :method-name($name));
         $stub.install;

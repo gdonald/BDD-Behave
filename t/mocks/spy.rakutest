@@ -82,4 +82,33 @@ need BDD::Behave::Mock::Stub;
   BDD::Behave::Mock::Stub::StubRegistry.clear-all;
 }
 
+# spy on an instance that already has a stub records the original class's methods
+{
+  my class G { method hello { 'h' }; method bye { 'b' } }
+  my $g = G.new;
+  allow($g).to.receive('hello').and-return('stubbed');
+  spy($g);
+  $g.bye;
+
+  my $stub = BDD::Behave::Mock::Stub::StubRegistry.find-existing($g, 'bye');
+  is $stub.calls-of('bye').elems, 1, 'spy records a call to a method of the original class';
+
+  BDD::Behave::Mock::Stub::StubRegistry.clear-all;
+}
+
+# spy records a call made from another method whose call site already ran
+{
+  my class Counter { method tick { 1 }; method run { self.tick } }
+  Counter.new.run;
+
+  my $counter = Counter.new;
+  spy($counter);
+  $counter.run;
+
+  my $stub = BDD::Behave::Mock::Stub::StubRegistry.find-existing($counter, 'tick');
+  is $stub.calls-of('tick').elems, 1, 'spy records the call from the other method';
+
+  BDD::Behave::Mock::Stub::StubRegistry.clear-all;
+}
+
 done-testing;

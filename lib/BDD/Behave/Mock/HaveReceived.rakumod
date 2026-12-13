@@ -113,13 +113,13 @@ class HaveReceivedExpectation is export {
       return "double($name.raku())#{$!method-name}";
     }
     my $owner = ($!target.defined && $!target.DEFINITE) ?? $!target.WHAT !! $!target;
-    "{$owner.^name}#{$!method-name}";
+    "{unstubbed-type($owner).^name}#{$!method-name}";
   }
 
   method validate(--> Nil) {
     unless self.has-recorder {
       my $msg = "expect({self.target-description}).to.have-received(...): "
-              ~ "no stub installed; call `allow($!target.^name())"
+              ~ "no stub installed; call `allow({unstubbed-type($!target.WHAT).^name})"
               ~ ".to.receive('{$!method-name}')` first or use `spy(\$obj)`";
       self.replace-failure($msg);
       return;

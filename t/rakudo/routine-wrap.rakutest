@@ -1,0 +1,77 @@
+use v6.d;
+use Test;
+
+{
+  my class Counter {
+    method tick { 1 }
+    method run  { self.tick }
+  }
+
+  my $calls = 0;
+  Counter.^find_method('tick').wrap(method (|c) { $calls++; callsame });
+
+  Counter.new.run;
+  Counter.new.tick;
+
+  is $calls, 2, 'a wrap before any call is seen by the call inside another method';
+}
+
+{
+  my class Counter {
+    method tick { 1 }
+    method run  { self.tick }
+  }
+
+  Counter.new.run;
+
+  my $calls = 0;
+  Counter.^find_method('tick').wrap(method (|c) { $calls++; callsame });
+
+  Counter.new.run;
+  Counter.new.tick;
+
+  todo 'Rakudo: a call site that ran before wrap keeps calling the unwrapped method';
+  is $calls, 2, 'a wrap after a call is seen by the call inside another method';
+}
+
+{
+  use soft;
+
+  my class Counter {
+    method tick { 1 }
+    method run  { self.tick }
+  }
+
+  Counter.new.run;
+
+  my $calls = 0;
+  Counter.^find_method('tick').wrap(method (|c) { $calls++; callsame });
+
+  Counter.new.run;
+  Counter.new.tick;
+
+  todo 'Rakudo: a call site that ran before wrap keeps calling the unwrapped method';
+  is $calls, 2, 'under use soft, a wrap after a call is seen by the call inside another method';
+}
+
+{
+  my class Counter {
+    method tick { 1 }
+    method run  { self.tick }
+  }
+
+  my $counter = Counter.new;
+  $counter.run;
+
+  my $calls = 0;
+  my role Recording {
+    method tick(|c) { $calls++; callsame }
+  }
+  $counter does Recording;
+
+  $counter.run;
+
+  is $calls, 1, 'a role mixed into the instance is seen by the call inside another method';
+}
+
+done-testing;

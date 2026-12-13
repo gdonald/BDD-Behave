@@ -248,4 +248,20 @@ need BDD::Behave::Mock::Stub;
   BDD::Behave::Mock::Stub::StubRegistry.clear-all;
 }
 
+# allow(instance) stubs a method already called from another method
+{
+  my class Counter { method tick { 1 }; method run { self.tick } }
+  Counter.new.run;
+
+  my $counter = Counter.new;
+  allow($counter).to.receive('tick').and-return(2);
+
+  is $counter.run,     2, 'the other method sees the stubbed value';
+  is Counter.new.run,  1, 'a sibling instance calls the original method';
+  ok $counter ~~ Counter, 'the stubbed instance still matches its class';
+
+  BDD::Behave::Mock::Stub::StubRegistry.clear-all;
+  is $counter.run, 1, 'clear-all restores the original method';
+}
+
 done-testing;
